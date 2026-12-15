@@ -17,7 +17,7 @@ jobs:
           python-version: '3.12'
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --dev
-      - run: uv pip install ruff opentelemetry-sdk
+      - run: uv pip install ruff==0.5.7 opentelemetry-sdk
       - name: Targeted lifecycle regressions
         run: |
           uv run pytest --no-cov -q tests/graph/test_interrupt_after_close.py tests/publisher/test_stream_close_events.py
