@@ -17,7 +17,7 @@ jobs:
           python-version: '3.12'
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --dev
-      - run: uv pip install ruff opentelemetry-sdk
+      - run: uv pip install ruff==0.5.7 opentelemetry-sdk
       - name: Targeted regression suite
         run: |
           uv run pytest --no-cov -q tests/adapters/test_stream_media.py
