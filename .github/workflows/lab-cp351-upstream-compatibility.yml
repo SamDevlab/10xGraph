@@ -1,0 +1,62 @@
+name: CP351 upstream compatibility
+on:
+  push:
+    branches: [lab/cp351-upstream-compatibility]
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: 438
+            head: 1d1c6d73be10fefbaac076a7e4ab90a56159af9e
+            tests: tests/adapters/test_stream_media.py
+          - pr: 439
+            head: 12d14689ce24f02caabce5d0c3c596b9b7f59075
+            tests: tests/graph/test_mcp_lazy_discovery.py
+          - pr: 441
+            head: 05ee5c94c1a2954d218c9142a184cf3c34c46613
+            tests: tests/graph/test_interrupt_after_close.py tests/publisher/test_stream_close_events.py
+          - pr: 452
+            head: ec5a1523f0164e16f8d160bb1acdf6829f723273
+            tests: tests/graph/test_agent_configuration.py tests/graph/test_agent_internal.py
+    env:
+      BASE: a6709a06557fe0ae1a4ec10be146050ab6567729
+      HEAD_SHA: ${{ matrix.head }}
+      PR: ${{ matrix.pr }}
+      TESTS: ${{ matrix.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: 10xGraph/10xGraph
+          ref: a6709a06557fe0ae1a4ec10be146050ab6567729
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact source and trial merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASE"
+          git fetch --no-tags https://github.com/SamDevlab/10xGraph.git "$HEAD_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          git -c user.name=Qualification -c user.email=qualification@example.invalid merge --no-commit --no-ff "$HEAD_SHA"
+          git diff --cached --check
+          git diff --cached --stat
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39
+        with:
+          version: "latest"
+      - uses: actions/setup-python@7f4fc3e22c37d6ff65e88745f38bd3157c663f7c
+        with:
+          python-version: '3.12'
+      - name: Install upstream development dependencies
+        run: uv sync --dev
+      - name: Focused regression suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r -a paths <<< "$TESTS"
+          uv run pytest --no-cov -q "${paths[@]}"
